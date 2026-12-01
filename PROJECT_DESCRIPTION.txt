@@ -1,0 +1,217 @@
+PERSONAL MONEY FLOW TRACKER
+Project Description and Report Reference
+
+PROJECT SUMMARY
+Personal Money Flow Tracker is a responsive, multi-user web application for
+recording and understanding personal finances, especially money received from
+other people for specific purposes. It keeps money associated with its source
+and purpose instead of combining all incoming money into one undifferentiated
+balance. Users can record receipts, expenses, bank activity, personal spending,
+transfers, returns, and reimbursements, then review the resulting balances and
+history.
+
+The project is designed around financial correctness, clear user control,
+privacy, and usable manual workflows. It uses exact integer-paise amounts for
+financial calculations (100 paise = INR 1.00). It is intended for local use or
+deployment as a hosted web application.
+
+PROJECT GOALS
+- Keep track of who provided money and the purpose for which it was provided.
+- Separate individual funds belonging to different people or purposes.
+- Record how each expense was funded, including expenses split across sources.
+- Track the user's own Pocket Money separately from entrusted funds.
+- Make available balances, returns, transfers, and reimbursements understandable.
+- Record manually entered bank activity and link it to relevant financial
+  records where appropriate.
+- Provide reports and portable exports for review and backup.
+- Support quick capture through voice notes and optional, user-initiated
+  location metadata.
+- Allow users to capture drafts offline and synchronize them without silently
+  treating an unsynchronized draft as a completed financial transaction.
+
+INTENDED USERS AND PROBLEM
+The application is intended for individuals who manage personal spending
+alongside money received from family, friends, or other people. For example,
+one person may provide money for groceries and later provide a separate amount
+for travel. Traditional expense trackers can obscure the relationship between
+the provider, purpose, expenses, and remaining amount. This application models
+those relationships explicitly and also records personal contributions that
+may or may not be reimbursed.
+
+CORE FINANCIAL CONCEPTS
+- Person: Someone associated with money provided or a reimbursement.
+- Fund: A purpose-specific pool of entrusted money associated with a person.
+- Receipt: A record of money received into a fund, with date, amount, and
+  optional payment/reference details.
+- Expense: A dated spending record with a title, amount, category, and optional
+  merchant, payment, reference, or descriptive details.
+- Expense allocation: The portion of an expense charged to a particular fund
+  or to Pocket Money. An expense can be split across multiple sources.
+- Pocket Money: A personal-money ledger used for personal spending,
+  contributions, incoming reimbursements, and authorized fund transfers.
+- Settlement: A record of unused money returned to its provider, money
+  transferred from a fund to Pocket Money, or reimbursement received.
+- Bank account and bank transaction: Manually maintained account details and
+  transaction records used for balance tracking and reconciliation.
+- Voice note and location: A quick-capture memo, optionally associated with
+  audio and a one-time location, which can later be linked to an expense.
+
+MAIN FEATURES PRESENT IN THE APPLICATION
+1. User accounts and privacy boundaries
+   - Registration, sign-in, sign-out, profile editing, and password change.
+   - Financial records are associated with their owner, with application
+     queries and routes designed to enforce user-level data separation.
+
+2. People, funds, and incoming money
+   - Create and manage people and purpose-specific funds.
+   - Record incoming receipts and see the resulting fund history and balance.
+   - Archive people and bank accounts where supported by the interface.
+
+3. Expenses and allocation
+   - Record expenses with dates, categories, merchants, and notes.
+   - Allocate an expense among one or more funds and/or Pocket Money.
+   - Validate that allocations are positive and exactly add up to the expense
+     total.
+   - Check available fund balances to prevent allocating more than is
+     available.
+   - Mark personal contributions as eligible or ineligible for reimbursement.
+
+4. Pocket Money and settlements
+   - Maintain a ledger for the user's personal funds.
+   - Record transfers of unused fund money to Pocket Money.
+   - Record returns of unused entrusted money to its provider.
+   - Record reimbursements and calculate outstanding receivables.
+   - Keep paired financial records together for relevant transfer workflows.
+
+5. Bank account tracking and reconciliation
+   - Record bank accounts with opening balances and manually entered
+     transactions.
+   - Review unclassified transactions and link activity to relevant receipts,
+     expenses, or settlements when appropriate.
+   - Track bank balances separately from the logical balances of purpose-based
+     funds and Pocket Money. The application does not connect to a bank for
+     automatic transaction import.
+
+6. Dashboard, reports, and data portability
+   - View financial summaries and cash-flow/reporting information.
+   - Export transaction data as CSV and workbook data as Excel.
+   - Create and restore a user-scoped JSON data backup.
+
+7. Voice notes, optional location, and offline capture
+   - Capture and review audio or text notes, and link notes to existing
+     expenses.
+   - Store audio in user-specific upload paths and serve it through
+     authenticated application routes.
+   - Attach location metadata only when supplied by the user; continuous
+     background tracking is not part of the stated design.
+   - Provide a Progressive Web App manifest, service worker, offline page, and
+     client-side draft synchronization. Repeated synchronization requests can
+     be recognized by a client draft identifier. Synchronized drafts remain
+     unreviewed voice notes rather than automatically becoming ledger entries.
+
+TECHNICAL OVERVIEW
+- Language: Python.
+- Web framework: Flask, organized with an application factory and route
+  blueprints.
+- Server-rendered interface: Jinja templates with HTML, CSS, and JavaScript.
+- Database and ORM: SQLAlchemy through Flask-SQLAlchemy.
+- Authentication and forms: Flask-Login and Flask-WTF/WTForms.
+- Schema migrations: Flask-Migrate and Alembic.
+- Supported database configurations: SQLite for local development and
+  PostgreSQL for hosted/production deployment.
+- Spreadsheet export: openpyxl.
+- Production serving: WSGI entry point for servers such as Gunicorn; deployment
+  configuration also includes a Vercel serverless entry point.
+- Supporting web features include Chart.js-based reporting, Leaflet map
+  support, a web app manifest, a service worker, and browser-side offline draft
+  storage/synchronization.
+
+APPLICATION STRUCTURE
+- app/__init__.py: Flask application creation, extension setup, blueprint
+  registration, shared template utilities, and response security headers.
+- app/models/: SQLAlchemy entities for users, people, funds, receipts, expenses,
+  allocations, bank accounts, bank transactions, settlements, Pocket Money,
+  categories, audit events, voice notes, and locations.
+- app/routes/: Web handlers for authentication, dashboard, finance records,
+  reporting, voice notes, and offline synchronization.
+- app/services/: Business logic for balances, allocations, bank balances and
+  reconciliation, settlements, Pocket Money, reports, audit logging, and
+  voice-note operations.
+- app/templates/ and app/static/: Server-rendered pages, styles, scripts,
+  icons, and PWA assets.
+- migrations/: Database schema migration history.
+- tests/: Automated tests for authentication, isolation, financial workflows,
+  exports, synchronization, and production/security behavior.
+- run.py and wsgi.py: Local development and WSGI application entry points.
+
+FINANCIAL AND PRIVACY DESIGN
+- Amounts are represented internally in integer paise to avoid binary
+  floating-point rounding in financial operations.
+- Expense allocations must match the expense total; fund allocations are
+  checked against available balances.
+- User identifiers scope financial records and are checked in relevant
+  workflows.
+- Voice-note audio is stored outside the static asset tree and accessed through
+  authenticated routes.
+- Location is optional and intended for user-initiated capture, not continuous
+  tracking.
+- Session cookie settings, CSRF protection, production HTTPS cookie settings,
+  response security headers, and database migrations are part of the
+  application configuration.
+- Exports and backups are scoped to the signed-in user's records.
+- The project is designed to work locally without a paid third-party service.
+
+CURRENT IMPLEMENTATION AND SCOPE NOTES
+The repository includes the core finance workflows, reports, bank tracking,
+voice-note capture/linking, and PWA/offline draft synchronization described
+above. The separate requirements document discusses possible AI-assisted
+transcription and transaction extraction. That should be treated as a proposed
+or future capability, not as an implemented automated bookkeeping feature:
+the application workflows described here keep financial records under direct
+user control and do not automatically convert an AI result into a ledger
+transaction.
+
+The bank functionality is manual tracking and reconciliation, not live bank
+integration. Offline synchronization concerns draft capture; it does not make
+the full financial ledger an offline-first database. Deployment behavior and
+available services depend on the chosen hosting provider and environment
+configuration.
+
+TESTING
+The repository contains pytest coverage for authentication and user isolation;
+funds, receipts, expenses, allocations, bank accounts and transactions;
+Pocket Money and settlements; reports and exports; voice notes; draft sync; and
+production configuration/security behavior. For the latest passing test count
+and status, run the test suite rather than relying on any count previously
+recorded in project documentation.
+
+LOCAL SETUP AND RUNNING
+Requirements: Python 3.10 or later, Git, and the dependencies listed in
+requirements.txt.
+
+Typical setup from the repository root:
+1. Create and activate a Python virtual environment.
+2. Install dependencies with: pip install -r requirements.txt
+3. Configure environment variables as required (for example SECRET_KEY and,
+   optionally, DATABASE_URL). Do not put real credentials in this document.
+4. Apply migrations with: flask db upgrade
+5. Start local development with: python run.py
+6. Open http://127.0.0.1:5000 in a browser.
+
+For production, configure a strong secret key, a supported database, secure
+HTTPS, and an appropriate persistent upload location. Consult README.md and
+project_requirements.md for the repository's full setup and deployment
+instructions.
+
+PROJECT MATERIALS
+- README.md: Project overview, feature/phase summary, setup, testing, and
+  deployment notes.
+- project_requirements.md: Detailed product requirements and design baseline.
+- UI.png: Reference interface design.
+- requirements.txt: Python dependency list.
+
+This description summarizes the source tree and project documentation as
+reviewed on 2026-12-01. It is intended as factual background for preparing a
+separate project report; verify implementation status, test results, and
+deployment details against the current repository before publishing a final
+report.
